@@ -1,16 +1,17 @@
 from typing import Any, AsyncGenerator
 from openai import AsyncOpenAI
-
 from client.response import EventType, StreamEvent, TextDelta, TokenUsage
 
+
 class LLMClient:
-    def __init__(self) -> None:
+    def __init__(self,api_key) -> None:
         self._client: AsyncOpenAI | None = None
+        self._api_key = api_key
 
     def get_client(self) -> AsyncOpenAI:
         if self._client is None:
             self._client = AsyncOpenAI(
-                api_key=""
+                api_key=self._api_key
             )
         return self._client
 
@@ -23,11 +24,12 @@ class LLMClient:
             self,
             messages: list[dict[str,Any]],
             stream:bool = True,
-        ) -> AsyncGenerator:
+        ) -> AsyncGenerator[StreamEvent,None]:
 
-        client = self._client
+        client = self.get_client()
+
         kwargs = {
-            "model":"gpt-5-nano",
+            "model":"gpt-5-2-nano",
             "messages": messages,
             "stream":stream,
         }
@@ -46,7 +48,6 @@ class LLMClient:
             client:AsyncOpenAI,
             kwargs: dict[str,Any]
         ) -> StreamEvent:
-
         response = await client.chat.completions.create(**kwargs)
         choice = response.choice[0]
         message = choice.message
